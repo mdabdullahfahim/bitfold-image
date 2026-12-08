@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bitfold – Image ⇄ Binary</title>
+<meta name="claude:search" content="Bitfold is an offline-first mobile web app that converts images (file, paste or live camera) into base-2 binary text of 0s and 1s, and turns binary text back into a real image file. It has a dark crimson look, a pixel grid mode, share and download buttons, and a PWA install drawer. Similar to an image to binary converter or bits to image tool.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f0a0b">
+<style>
+:root{--bg:#0f0a0b;--card:#1a1214;--card2:#241a1d;--line:#3a2529;--tx:#f6ecee;--mut:#b49aa0;--red:#e11d48;--red2:#ff4d6d;--ok:#34d399;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#fbf3f4;--card:#fff;--card2:#f6e7ea;--line:#e5c9cf;--tx:#2a1418;--mut:#7d5c63;color-scheme:light}}
+:root[data-theme="dark"]{--bg:#0f0a0b;--card:#1a1214;--card2:#241a1d;--line:#3a2529;--tx:#f6ecee;--mut:#b49aa0}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:760px;margin:0 auto;padding:0 14px 40px}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:18px 0 12px}
+h1{margin:0;font:800 1.7rem/1 Georgia,"Times New Roman",serif;letter-spacing:-.02em}
+h1 b{color:var(--red2);font-weight:800}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border:1px solid var(--line);border-radius:99px;background:var(--card);font-size:.8rem;color:var(--mut)}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px #34d39933}
+.pill.off .dot{background:var(--red2);box-shadow:0 0 0 3px #ff4d6d33}
+.tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:8px;margin:0 -4px 14px;background:var(--bg);border-bottom:1px solid var(--line)}
+.tabs button{min-height:48px;border:1px solid var(--line);background:var(--card);color:var(--mut);border-radius:12px;font:700 .95rem inherit;font-family:inherit}
+.tabs button[aria-selected=true]{background:var(--red);border-color:var(--red);color:#fff}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
+.card h2{margin:0 0 10px;font-size:1.05rem}
+.btn{min-height:46px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--tx);font:600 .95rem inherit;font-family:inherit;cursor:pointer;touch-action:manipulation}
+.btn:active{transform:scale(.97)}
+.btn.pri{background:var(--red);border-color:var(--red);color:#fff}
+.btn.big{min-height:52px;font-size:1.05rem;flex:1 1 140px}
+.btn:disabled{opacity:.4;pointer-events:none}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.row>.btn{flex:1 1 120px}
+.drop{border:2px dashed var(--line);border-radius:14px;padding:22px 12px;text-align:center;color:var(--mut);cursor:pointer}
+.drop.over{border-color:var(--red2);background:#e11d4818;color:var(--tx)}
+.drop strong{display:block;color:var(--tx);font-size:1.05rem}
+select{min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--tx);padding:0 10px;font:inherit;width:100%}
+label.f{display:block;font-size:.85rem;color:var(--mut)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+textarea{width:100%;min-height:150px;resize:vertical;background:#0000004d;color:var(--tx);border:1px solid var(--line);border-radius:12px;padding:10px;font:.78rem/1.35 ui-monospace,Menlo,Consolas,monospace;word-break:break-all}
+:root[data-theme="light"] textarea{background:#fff}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0}
+.stats div{background:var(--card2);border-radius:10px;padding:8px 6px;text-align:center;font-size:.72rem;color:var(--mut)}
+.stats b{display:block;color:var(--tx);font-size:.92rem}
+.pv{display:block;max-width:100%;max-height:300px;margin:10px auto;border-radius:10px;background:repeating-conic-gradient(#8883 0 25%,#0000 0 50%) 0 0/16px 16px}
+video{width:100%;max-height:340px;background:#000;border-radius:12px;display:block}
+video.mir{transform:scaleX(-1)}
+.msg{font-size:.88rem;color:var(--mut);min-height:1.3em}
+.msg.err{color:var(--red2)}
+.chk{display:flex;align-items:center;gap:10px;min-height:46px}
+.chk input{width:22px;height:22px;accent-color:var(--red)}
+details{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px 14px}
+summary{min-height:46px;display:flex;align-items:center;font-weight:700;cursor:pointer}
+pre{background:#0000004d;border:1px solid var(--line);border-radius:10px;padding:10px;overflow-x:auto;font:.75rem/1.4 ui-monospace,Menlo,monospace;max-width:100%}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translate(-50%,30px);background:var(--red);color:#fff;padding:10px 18px;border-radius:99px;font-weight:600;opacity:0;transition:.25s;pointer-events:none;z-index:9;max-width:90vw;text-align:center}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.brand{display:flex;align-items:center;gap:10px}.home{width:46px;height:46px;display:grid;place-items:center;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--red2);text-decoration:none}.home:active{transform:scale(.95)}
+.badge{display:flex;align-items:center;justify-content:center;gap:10px;margin:18px auto 0;min-height:46px;padding:0 16px;border:1px solid var(--line);border-radius:99px;background:var(--card);color:var(--mut);text-decoration:none;width:fit-content;max-width:100%;font-size:.88rem}.badge b{color:var(--tx)}.badge .bd{color:#fff;background:var(--red);border-radius:8px;padding:2px 7px;font:700 .8rem ui-monospace,Menlo,monospace}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="brand"><a class="home" href="https://mdabdullahfahim.github.io" target="_blank" rel="noopener" aria-label="Home – Md Abdullah Fahim" title="Home"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg></a><h1>Bit<b>fold</b></h1></div>
+  <span class="pill" id="pill"><i class="dot"></i><span id="pillT">Offline Ready • 100% Local</span></span>
+</header>
+
+<nav class="tabs" role="tablist">
+  <button role="tab" aria-selected="true" data-tab="t1">1. Image → Binary</button>
+  <button role="tab" aria-selected="false" data-tab="t2">2. Binary → Image</button>
+</nav>
+
+<!-- TAB 1 -->
+<section id="t1">
+  <div class="card">
+    <h2>Pick or capture an image</h2>
+    <div class="drop" id="drop1" tabindex="0"><strong>Tap to choose, drop, or paste an image</strong>Nothing leaves your device</div>
+    <input type="file" id="file1" accept="image/*" hidden>
+    <input type="file" id="cam1" accept="image/*" capture="environment" hidden>
+    <div class="row">
+      <button class="btn pri" id="pick1">Choose image</button>
+      <button class="btn" id="nativeCam">Phone camera app</button>
+    </div>
+    <video id="vid" playsinline muted autoplay hidden></video>
+    <div class="row">
+      <button class="btn" id="camOpen">Open Camera</button>
+      <button class="btn" id="camSwitch" disabled>Switch Camera</button>
+      <button class="btn pri" id="camShot" disabled>Capture Photo</button>
+      <button class="btn" id="camStop" disabled>Stop Camera</button>
+    </div>
+    <div class="grid2">
+      <label class="f">Max resolution<select id="cap"><option value="640">640 px</option><option value="1280" selected>1280 px</option><option value="1920">1920 px</option></select></label>
+      <label class="f">Output format<select id="fmt"><option value="image/jpeg">JPEG (0.85)</option><option value="image/png">PNG</option></select></label>
+    </div>
+    <p class="msg" id="msg1"></p>
+    <img class="pv" id="pv1" alt="Source preview" hidden>
+  </div>
+  <div class="card">
+    <h2>Binary output</h2>
+    <div class="stats">
+      <div><b id="sOrig">–</b>original</div><div><b id="sComp">–</b>compressed</div><div><b id="sBytes">–</b>bytes</div><div><b id="sBits">–</b>bits</div>
+    </div>
+    <button class="btn pri big" id="copy1" style="width:100%" disabled>Copy binary</button>
+    <textarea id="out1" readonly placeholder="Your 0s and 1s will appear here…"></textarea>
+    <div class="row">
+      <button class="btn" id="dl1" disabled>Download .txt</button>
+      <button class="btn" id="sh1" disabled>Share .txt</button>
+      <button class="btn" id="clr1" disabled>Clear</button>
+    </div>
+  </div>
+</section>
+
+<!-- TAB 2 -->
+<section id="t2" hidden>
+  <div class="card">
+    <h2>Bring in binary</h2>
+    <div class="row">
+      <button class="btn pri big" id="paste2">Paste</button>
+      <button class="btn" id="up2">Upload .txt</button>
+      <button class="btn" id="sample2">Load Sample Image Binary</button>
+    </div>
+    <input type="file" id="file2" accept=".txt,text/plain" hidden>
+    <textarea id="in2" placeholder="Paste 0s and 1s here. Spaces and line breaks are ignored."></textarea>
+    <label class="chk"><input type="checkbox" id="gridMode"> Pixel Grid (.png) – paint any bits as black and white squares</label>
+    <div class="row"><button class="btn pri big" id="conv2">Convert to image</button><button class="btn" id="clr2">Clear</button></div>
+    <p class="msg" id="msg2"></p>
+  </div>
+  <div class="card" id="res2" hidden>
+    <h2>Result</h2>
+    <img class="pv" id="pv2" alt="Reconstructed image" hidden>
+    <canvas class="pv" id="grid" hidden></canvas>
+    <div class="row"><button class="btn pri" id="save2">Save Image</button><button class="btn" id="sh2">Share Image</button></div>
+  </div>
+</section>
+
+<details>
+  <summary>Install as Offline App</summary>
+  <p class="msg">Host <b>index.html</b>, <b>manifest.json</b>, <b>sw.js</b> and <b>icon.svg</b> together on HTTPS or localhost. On the first load the app registers itself and caches everything, then works with no connection in Chrome or as an installed app (“Add to Home Screen”).</p><p class="msg">Offline cache: <b id="swState">checking…</b></p>
+  <p><b>1. manifest.json</b></p><pre id="codeM"></pre><button class="btn" data-copy="codeM">Copy manifest</button>
+  <p><b>2. sw.js (cache-first)</b></p><pre id="codeS"></pre><button class="btn" data-copy="codeS">Copy service worker</button>
+  <p><b>3. Auto-registration</b></p><pre id="codeR"></pre><button class="btn" data-copy="codeR">Copy snippet</button>
+  <p class="msg">Also add icon.svg beside them. After the first visit the app works with no connection.</p>
+</details>
+<a class="badge" href="https://mdabdullahfahim.github.io" target="_blank" rel="noopener"><span class="bd">&lt;/&gt;</span><span>Developed by <b>Md Abdullah Fahim</b></span></a>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+const LIM=300000;
+/* ---------- helpers ---------- */
+const vibe=()=>{try{if('vibrate' in navigator)navigator.vibrate(40)}catch(e){}};
+let tt;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2200)}
+function setMsg(id,m,err){const e=$(id);e.textContent=m||'';e.classList.toggle('err',!!err)}
+const fmtB=n=>n<1024?n+' B':n<1048576?(n/1024).toFixed(1)+' KB':(n/1048576).toFixed(2)+' MB';
+const urls=new Map();
+function setPreview(img,blob){const old=urls.get(img);if(old)URL.revokeObjectURL(old);urls.delete(img);if(blob){const u=URL.createObjectURL(blob);urls.set(img,u);img.src=u;img.hidden=false}else{img.removeAttribute('src');img.hidden=true}}
+function save(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+async function share(file){try{if(navigator.share&&(!navigator.canShare||navigator.canShare({files:[file]}))){await navigator.share({files:[file],title:file.name});return}toast('Sharing files isn’t supported here – use Download')}catch(e){if(e&&e.name!=='AbortError')toast('Share failed – use Download')}}
+async function copyText(t){try{await navigator.clipboard.writeText(t);return true}catch(e){const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0;top:0';document.body.appendChild(a);a.select();a.setSelectionRange(0,t.length);let ok=false;try{ok=document.execCommand('copy')}catch(_){}a.remove();return ok}}
+const preview=s=>s.length>LIM?s.slice(0,LIM)+'\n…[preview truncated – full '+s.length.toLocaleString()+' characters kept in memory for Copy, Share and Download]':s;
+
+/* ---------- worker (inline Blob) with main-thread fallback ---------- */
+function core(d){const T=[];for(let i=0;i<256;i++)T.push(i.toString(2).padStart(8,'0'));
+ if(d.t==='b2s'){const u=new Uint8Array(d.buf),p=[];for(let i=0;i<u.length;i+=65536){let s='';const e=Math.min(i+65536,u.length);for(let j=i;j<e;j++)s+=T[u[j]];p.push(s)}return{s:p.join('')}}
+ const s=d.s.replace(/[^01]/g,''),n=s.length;if(n%8)return{err:n};const u=new Uint8Array(n/8);for(let i=0;i<u.length;i++)u[i]=parseInt(s.substr(i*8,8),2);return{u:u}}
+let W=null;try{W=new Worker(URL.createObjectURL(new Blob([core.toString()+';onmessage=function(e){postMessage(core(e.data))}'],{type:'text/javascript'})))}catch(e){W=null}
+function work(m){return new Promise(res=>{if(!W){res(core(m));return}W.onmessage=e=>res(e.data);W.onerror=()=>{W=null;res(core(m))};try{W.postMessage(m)}catch(e){W=null;res(core(m))}})}
+
+/* ---------- status pill ---------- */
+function net(){const on=navigator.onLine;$('pill').classList.toggle('off',!on);$('pillT').textContent='Offline Ready • 100% Local'+(on?'':' (offline)')}
+addEventListener('online',net);addEventListener('offline',net);net();
+
+/* ---------- tabs ---------- */
+document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
+function showTab(id){vibe();document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===id));$('t1').hidden=id!=='t1';$('t2').hidden=id!=='t2';if(id!=='t1')stopCam();scrollTo({top:0,behavior:'smooth'})}
+
+/* ---------- TAB 1 ---------- */
+let bits1='';
+const loadImg=blob=>new Promise((res,rej)=>{const u=URL.createObjectURL(blob),i=new Image();i.onload=()=>{URL.revokeObjectURL(u);res(i)};i.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('bad'))};i.src=u});
+const toBlob=(c,t,q)=>new Promise(r=>c.toBlob(r,t,q));
+async function processImage(blob,orig){
+  setMsg('msg1','Converting…');
+  try{
+    const img=await loadImg(blob),cap=+$('cap').value,type=$('fmt').value;
+    const sc=Math.min(1,cap/Math.max(img.naturalWidth,img.naturalHeight));
+    const c=document.createElement('canvas');c.width=Math.max(1,Math.round(img.naturalWidth*sc));c.height=Math.max(1,Math.round(img.naturalHeight*sc));
+    const x=c.getContext('2d');if(type==='image/jpeg'){x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height)}
+    x.drawImage(img,0,0,c.width,c.height);
+    const out=await toBlob(c,type,.85);if(!out)throw new Error('encode');
+    setPreview($('pv1'),out);
+    const buf=await out.arrayBuffer();
+    const r=await work({t:'b2s',buf:buf});
+    bits1=r.s;
+    $('sOrig').textContent=orig==null?'camera':fmtB(orig);$('sComp').textContent=fmtB(out.size);$('sBytes').textContent=out.size.toLocaleString();$('sBits').textContent=bits1.length.toLocaleString();
+    $('out1').value=preview(bits1);
+    ['copy1','dl1','sh1','clr1'].forEach(i=>$(i).disabled=false);
+    setMsg('msg1','Done – '+c.width+'×'+c.height+' '+(type==='image/png'?'PNG':'JPEG')+'.');vibe();
+  }catch(e){setMsg('msg1','Couldn’t read that image. Try a JPEG, PNG or WebP file.',true)}
+}
+function clear1(){bits1='';$('out1').value='';setPreview($('pv1'),null);['sOrig','sComp','sBytes','sBits'].forEach(i=>$(i).textContent='–');['copy1','dl1','sh1','clr1'].forEach(i=>$(i).disabled=true);setMsg('msg1','')}
+const handle1=f=>{if(f&&f.type.startsWith('image/'))processImage(f,f.size);else if(f)setMsg('msg1','That file isn’t an image.',true)};
+$('drop1').onclick=$('pick1').onclick=()=>{vibe();$('file1').click()};
+$('nativeCam').onclick=()=>{vibe();$('cam1').click()};
+$('file1').onchange=e=>{handle1(e.target.files[0]);e.target.value=''};
+$('cam1').onchange=e=>{handle1(e.target.files[0]);e.target.value=''};
+['dragenter','dragover'].forEach(n=>$('drop1').addEventListener(n,e=>{e.preventDefault();$('drop1').classList.add('over')}));
+['dragleave','drop'].forEach(n=>$('drop1').addEventListener(n,e=>{e.preventDefault();$('drop1').classList.remove('over')}));
+$('drop1').addEventListener('drop',e=>handle1(e.dataTransfer.files[0]));
+document.addEventListener('paste',e=>{const it=[...(e.clipboardData?e.clipboardData.items:[])].find(i=>i.type.startsWith('image/'));if(it){e.preventDefault();showTab('t1');handle1(it.getAsFile());toast('Image pasted')}});
+$('cap').onchange=$('fmt').onchange=()=>{};
+$('copy1').onclick=async()=>{vibe();toast(await copyText(bits1)?'Copied '+bits1.length.toLocaleString()+' bits':'Copy blocked – select the text and copy manually')};
+$('dl1').onclick=()=>{vibe();save(new Blob([bits1],{type:'text/plain'}),'image-binary.txt')};
+$('sh1').onclick=()=>{vibe();share(new File([bits1],'image-binary.txt',{type:'text/plain'}))};
+$('clr1').onclick=()=>{vibe();clear1()};
+
+/* camera */
+let stream=null,facing='environment';
+function stopCam(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}const v=$('vid');v.srcObject=null;v.hidden=true;$('camOpen').disabled=false;['camSwitch','camShot','camStop'].forEach(i=>$(i).disabled=true)}
+async function startCam(){
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){setMsg('msg1','Live camera isn’t available here. Use “Phone camera app” instead.',true);return}
+  if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
+  try{
+    try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:facing}},audio:false})}
+    catch(e){stream=await navigator.mediaDevices.getUserMedia({video:true,audio:false})}
+    const v=$('vid');v.srcObject=stream;v.hidden=false;v.classList.toggle('mir',facing==='user');await v.play().catch(()=>{});
+    $('camOpen').disabled=true;['camSwitch','camShot','camStop'].forEach(i=>$(i).disabled=false);setMsg('msg1','Camera on ('+(facing==='user'?'front':'rear')+').')
+  }catch(e){stopCam();setMsg('msg1','Camera blocked or unavailable. Allow camera access, or use “Phone camera app”.',true)}
+}
+$('camOpen').onclick=()=>{vibe();startCam()};
+$('camSwitch').onclick=()=>{vibe();facing=facing==='user'?'environment':'user';startCam()};
+$('camStop').onclick=()=>{vibe();stopCam();setMsg('msg1','Camera stopped.')};
+$('camShot').onclick=async()=>{vibe();const v=$('vid');if(!v.videoWidth){setMsg('msg1','Camera isn’t ready yet.',true);return}
+  const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;const x=c.getContext('2d');
+  if(facing==='user'){x.translate(c.width,0);x.scale(-1,1)}x.drawImage(v,0,0);
+  const b=await toBlob(c,'image/png');if(b)processImage(b,null)};
+addEventListener('pagehide',stopCam);
+
+/* ---------- TAB 2 ---------- */
+let in2='',outBlob=null,outName='image.png';
+const ta=$('in2');
+function setIn(s){in2=s;ta.value=preview(s)}
+ta.addEventListener('input',()=>{in2=ta.value});
+$('paste2').onclick=async()=>{vibe();try{const t=await navigator.clipboard.readText();setIn(t);toast('Pasted '+t.replace(/[^01]/g,'').length.toLocaleString()+' bits')}catch(e){ta.focus();setMsg('msg2','Clipboard read is blocked here. Long-press inside the box and choose Paste instead.',true)}};
+$('up2').onclick=()=>{vibe();$('file2').click()};
+$('file2').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(f)setIn(await f.text())};
+['dragover','drop'].forEach(n=>ta.addEventListener(n,e=>{e.preventDefault();if(n==='drop'&&e.dataTransfer.files[0])e.dataTransfer.files[0].text().then(setIn)}));
+$('sample2').onclick=async()=>{vibe();const c=document.createElement('canvas');c.width=c.height=48;const x=c.getContext('2d'),g=x.createLinearGradient(0,0,48,48);g.addColorStop(0,'#e11d48');g.addColorStop(1,'#1a1214');x.fillStyle=g;x.fillRect(0,0,48,48);x.fillStyle='#fff';x.beginPath();x.arc(24,24,11,0,7);x.fill();x.fillStyle='#e11d48';x.fillRect(20,20,8,8);
+  const b=await toBlob(c,'image/png'),r=await work({t:'b2s',buf:await b.arrayBuffer()});setIn(r.s);setMsg('msg2','Sample loaded ('+r.s.length.toLocaleString()+' bits). Tap Convert.')};
+function sniff(u){const h=i=>u[i];
+  if(u.length>7&&h(0)===0x89&&h(1)===0x50&&h(2)===0x4E&&h(3)===0x47)return['image/png','png'];
+  if(u.length>3&&h(0)===0xFF&&h(1)===0xD8&&h(2)===0xFF)return['image/jpeg','jpg'];
+  if(u.length>11&&h(0)===0x52&&h(1)===0x49&&h(8)===0x57&&h(9)===0x45&&h(10)===0x42&&h(11)===0x50)return['image/webp','webp'];
+  if(u.length>5&&h(0)===0x47&&h(1)===0x49&&h(2)===0x46)return['image/gif','gif'];return null}
+function drawGrid(b){const n=b.length,w=Math.max(1,Math.ceil(Math.sqrt(n))),h=Math.ceil(n/w),s=w<=128?4:w<=256?2:1;
+  const o=document.createElement('canvas');o.width=w;o.height=h;const ox=o.getContext('2d'),id=ox.createImageData(w,h),d=id.data;
+  for(let i=0;i<w*h;i++){const v=i<n?(b.charCodeAt(i)===49?255:0):40,k=i*4;d[k]=v;d[k+1]=v;d[k+2]=v;d[k+3]=255}
+  ox.putImageData(id,0,0);const c=$('grid');c.width=w*s;c.height=h*s;const x=c.getContext('2d');x.imageSmoothingEnabled=false;x.drawImage(o,0,0,w*s,h*s);c.style.imageRendering='pixelated';return{w,h}}
+$('conv2').onclick=async()=>{vibe();in2=ta.value.length&&ta.value.indexOf('…[preview truncated')<0?ta.value:in2;
+  if(!in2.replace(/[^01]/g,'').length){setMsg('msg2','Nothing to convert yet – paste 0s and 1s first.',true);return}
+  setMsg('msg2','Converting…');setPreview($('pv2'),null);
+  if($('gridMode').checked){const b=in2.replace(/[^01]/g,'');const d=drawGrid(b);$('pv2').hidden=true;$('grid').hidden=false;outBlob=await toBlob($('grid'),'image/png');outName='pixel-grid.png';$('res2').hidden=false;setMsg('msg2',b.length.toLocaleString()+' bits painted on a '+d.w+'×'+d.h+' grid (white = 1).');return}
+  const r=await work({t:'s2b',s:in2});
+  if(r.err!==undefined){$('res2').hidden=true;setMsg('msg2',r.err.toLocaleString()+' bits found, which isn’t a multiple of 8 ('+(r.err%8)+' extra). Fix the data, or switch on Pixel Grid mode.',true);return}
+  const m=sniff(r.u);$('grid').hidden=true;
+  if(!m){$('res2').hidden=true;setMsg('msg2','Valid bytes ('+r.u.length.toLocaleString()+'), but no PNG, JPEG, WebP or GIF signature found. Try Pixel Grid mode.',true);return}
+  outBlob=new Blob([r.u],{type:m[0]});outName='image.'+m[1];
+  const img=$('pv2');img.onerror=()=>{setMsg('msg2','Signature matched '+m[1].toUpperCase()+' but the data is damaged or incomplete.',true);img.hidden=true};
+  img.onload=()=>setMsg('msg2','Rebuilt '+m[1].toUpperCase()+' • '+fmtB(outBlob.size)+' • '+img.naturalWidth+'×'+img.naturalHeight);
+  setPreview(img,outBlob);$('res2').hidden=false};
+$('save2').onclick=()=>{if(outBlob){vibe();save(outBlob,outName)}};
+$('sh2').onclick=()=>{if(outBlob){vibe();share(new File([outBlob],outName,{type:outBlob.type}))}};
+$('clr2').onclick=()=>{vibe();in2='';ta.value='';outBlob=null;setPreview($('pv2'),null);$('grid').hidden=true;$('res2').hidden=true;setMsg('msg2','')};
+
+/* ---------- offline: auto-register service worker + manifest on a real host ---------- */
+(function(){const st=$('swState'),set=t=>{if(st)st.textContent=t};
+ const okHost=location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1';
+ if(!('serviceWorker' in navigator)||!okHost){set('not available here – host the files on HTTPS or localhost');return}
+ let h=location.href.split('#')[0].split('?')[0];if(h.split('/').pop().indexOf('.')<0&&h.slice(-1)!=='/')h+='/';
+ const base=new URL('./',h).href,swUrl=base+'sw.js';
+ navigator.serviceWorker.register(swUrl,{scope:base}).then(()=>navigator.serviceWorker.ready).then(()=>{set('active – works offline after this load');if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}).catch(err=>set('could not start ('+(err&&err.message?err.message:err)+'). Expected file: '+swUrl));
+ fetch(base+'manifest.json').then(r=>{if(r.ok){const l=document.createElement('link');l.rel='manifest';l.href=base+'manifest.json';document.head.appendChild(l)}}).catch(()=>{});
+})();
+
+/* ---------- install drawer ---------- */
+$('codeM').textContent=JSON.stringify({name:'Bitfold',short_name:'Bitfold',start_url:'./index.html',scope:'./',display:'standalone',background_color:'#0f0a0b',theme_color:'#e11d48',icons:[{src:'icon.svg',sizes:'any',type:'image/svg+xml',purpose:'any maskable'}]},null,2);
+$('codeS').textContent="const C='bitfold-v2';\nconst A=['./','./index.html','./manifest.json','./icon.svg'];\nself.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(A)).then(()=>self.skipWaiting())));\nself.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));\nself.addEventListener('fetch',e=>{\n  if(e.request.method!=='GET')return;\n  e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request).catch(()=>caches.match('./index.html')).then(n=>{\n    if(n&&n.ok&&n.url===e.request.url){const cp=n.clone();caches.open(C).then(c=>c.put(e.request,cp));}return n;\n  })));\n});";
+$('codeR').textContent='// Already built into index.html – nothing to add.\n// On HTTPS or localhost it registers ./sw.js and links\n// ./manifest.json automatically, then caches the app on first load.';
+document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=async()=>{vibe();toast(await copyText($(b.dataset.copy).textContent)?'Copied':'Copy failed')});
+})();
+</script>
+</body>
+</html>
